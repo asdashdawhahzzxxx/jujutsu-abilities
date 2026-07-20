@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CursedCodex — Jujutsu Shenanigans move reference</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>html,body{margin:0;padding:0;background:#0B0912}</style>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+
+<!-- ============================================================
+     ROSTER DATA — edit anything in here, save, refresh the page.
+     ============================================================ -->
+<script type="text/babel">
+const MAX_CD = 120;
+
+const ROSTER = [
+  {
+    id: "honored-one", name: "Honored One", alias: "Gojo", hp: 100, access: "Free",
+    role: "All-range pressure",
+    note: "The flagship. Blue pulls them in, Red pushes them out, and Rapid Punches punishes anyone who stays close. Best first pick alongside Salaryman.",
+    passives: [],
+    base: [
+      { key: "1", name: "Lapse Blue", dmg: "12.5", cd: 13, block: "Blockable", tag: "Bypasses ragdoll" },
+      { key: "2", name: "Reversal Red", dmg: "12.5", cd: 20, block: "Blockable", tag: "6.5 if blocked · V1 12.5 · V2 15 on a busy opponent" },
+      { key: "3", name: "Rapid Punches", dmg: "17.25", cd: 15, block: "Unblockable", tag: "Face Grater follow-up with R adds 10" },
+      { key: "4", name: "Twofold Kick", dmg: "6 + 4", cd: 18, block: "Unblockable", tag: "Two kicks" },
+      { key: "R", name: "Limitless", dmg: "—", cd: 20, block: "—", tag: "Teleport · 6% bar · 8 dmg kick on airborne target" },
+    ],
+    awakening: "Six Eyes",
+    awakenedNote: "Heals 25 HP, lasts 60s. Limitless costs no bar in this form.",
+    awakened: [
+      { key: "1", name: "Lapse Blue Max", dmg: "44", cd: 17, block: "Unblockable", tag: "" },
+      { key: "2", name: "Reversal Red Max", dmg: "34.4 min", cd: 10, block: "Unblockable", tag: "Less at range · 15 to YOU if the orb misses" },
+      { key: "3", name: "Hollow Purple", dmg: "70", cd: 40, block: "Unblockable", tag: "" },
+      { key: "4", name: "Infinite Void", dmg: "—", cd: 120, block: "Unblockable", tag: "Domain · 14s duration" },
+      { key: "1+2", name: "Unlimited Purple", dmg: "50–100", cd: null, block: "Unblockable", tag: "Red Max right after Blue Max · scales with distance from centre" },
+      { key: "G+R", name: "0.2 Second Infinite Void", dmg: "+1 per kill", cd: null, block: "Unblockable", tag: "Limitless during the awakening animation" },
+    ],
+  },
+  {
+    id: "vessel", name: "Vessel", alias: "Yuji / Sukuna", hp: 85, access: "Free",
+    role: "Burst damage",
+    note: "The passive means opponents can't M1-spam you out of a combo. Trade the 15 HP for that and for one of the highest ceilings in the game.",
+    passives: [
+      ["Tiger of West Junior High", "Incoming basic attacks deal no damage and don't stun you. Your own M1s are 0.05s faster."],
+      ["Shrine (awakened)", "M1s become longer-range Dismantle slashes that hit for less. No groundslam, no uppercut."],
+    ],
+    base: [
+      { key: "1", name: "Cursed Strikes", dmg: "17.5", cd: 14, block: "Blockable", tag: "Air variant 14, unblockable, bypasses ragdoll" },
+      { key: "2", name: "Crushing Blow", dmg: "12 + 3", cd: 15, block: "Unblockable", tag: "Slam + shockwave · air variant is blockable" },
+      { key: "3", name: "Divergent Fist", dmg: "5", cd: 18, block: "Unblockable", tag: "V1 10 (20 on interrupt) · Black Flash Chain: 3× 7 then 15" },
+      { key: "4", name: "Manji Kick", dmg: "8.5", cd: 20, block: "Counter", tag: "" },
+      { key: "R", name: "Combat Instincts", dmg: "—", cd: 2, block: "—", tag: "Cancels a move with no endlag and no cooldown reset · 15 dmg throwable variant, 3% bar" },
+    ],
+    awakening: "King of Curses",
+    awakenedNote: "Heals 45 HP.",
+    awakened: [
+      { key: "1", name: "Dismantle", dmg: "17.5", cd: 13, block: "Blockable", tag: "10 if blocked · air variant 25, unblockable" },
+      { key: "2", name: "Open", dmg: "30", cd: 40, block: "Unblockable", tag: "" },
+      { key: "3", name: "Rush", dmg: "25", cd: 15, block: "Unblockable", tag: "" },
+      { key: "4", name: "Malevolent Shrine", dmg: "2 / slash", cd: 120, block: "Blockable", tag: "Domain · 18s · 0.5 per slash if blocked" },
+      { key: "R", name: "Cleave", dmg: "40% cur. HP", cd: 12, block: "Unblockable", tag: "Minimum 10 · best against high-HP targets" },
+      { key: "1+3+2+R", name: "World Cutting Slash", dmg: "80", cd: null, block: "Unblockable", tag: "Puts every move used into cooldown" },
+    ],
+  },
+  {
+    id: "restless-gambler", name: "Restless Gambler", alias: "Hakari", hp: 100, access: "Free",
+    role: "Sustain / snowball",
+    note: "Shutter Doors is the glue — it turns Reverse Balls, Rough Energy and Fever Breaker into stronger variants. Learn those four links before anything else.",
+    passives: [
+      ["Renewal", "Land Reverse Balls on an opponent twice inside the domain to get it."],
+      ["Jackpot", "While active you heal on taking damage (the bar drains a little), and M1s switch from legs to fists."],
+    ],
+    base: [
+      { key: "1", name: "Reverse Balls", dmg: "7.5", cd: 12, block: "Blockable", tag: "Shutter Doors during it → ball 7.5 + doors 3 + 2 per bounce" },
+      { key: "2", name: "Shutter Doors", dmg: "8", cd: 15, block: "Blockable", tag: "2 per bounce · variant bypasses ragdoll" },
+      { key: "3", name: "Rough Energy", dmg: "12.5", cd: 14, block: "Unblockable", tag: "Air V1 8 (blockable) · after a Shutter bounce V2 16" },
+      { key: "4", name: "Fever Breaker", dmg: "15", cd: 23, block: "Blockable", tag: "Shutter Doors after → 20 unblockable · on a ragdolled target → 26" },
+      { key: "R", name: "Door Guard", dmg: "5", cd: 16, block: "—", tag: "Two shutter doors for cover — you can punch through them" },
+    ],
+    awakening: "Idle Death Gamble",
+    awakenedNote:
+      "Heals 15 HP. Opens the domain first: cast two moves to roll Transit Card Richii or Travel Emergency Richii. Four attempts. Hit one and you get Jackpot — 100s invincible. Miss all three and the fourth is a Pity Jackpot at 50s.",
+    awakened: [
+      { key: "1", name: "Lucky Volley", dmg: "28.7", cd: 10, block: "Blockable", tag: "" },
+      { key: "2", name: "Lucky Rushdown", dmg: "24", cd: 15, block: "Unblockable", tag: "" },
+      { key: "3", name: "Overwhelming Luck", dmg: "10 then 30", cd: 20, block: "Unblockable", tag: "First hit 10, every hit after 30" },
+      { key: "4", name: "Energy Surge", dmg: "10 / hit", cd: 25, block: "Unblockable", tag: "" },
+      { key: "R", name: "Rhythm", dmg: "—", cd: 8, block: "—", tag: "No bar cost · buffs attack speed and cuts every cooldown by 0.6s" },
+    ],
+  },
+  {
+    id: "ten-shadows", name: "Ten Shadows", alias: "Megumi", hp: 85, access: "Free",
+    role: "Neutral control / summons",
+    note: "Best neutral in the game once summon timing clicks. Insanity lets you swap back to base with G, so you keep both movesets.",
+    passives: [
+      ["Switch (awakened)", "G toggles between the awakened and base movesets."],
+      ["Ritual (Mahoraga)", "A Ritual Bar replaces the awakening bar. It drains your HP when empty — refill it by landing M1s or most moves (not Ground Pitch or World Slash)."],
+    ],
+    base: [
+      { key: "1", name: "Rabbit Escape", dmg: "14", cd: 18, block: "Blockable", tag: "R during it → unblockable" },
+      { key: "2", name: "Nue", dmg: "16", cd: 20, block: "Unblockable", tag: "R while active → variant, 22s" },
+      { key: "3", name: "Toad", dmg: "—", cd: 15, block: "Blockable", tag: "Tongue pull · Nue as it attacks → Well's Unknown Abyss, 12" },
+      { key: "4", name: "Divine Dog: Totality", dmg: "6 / hit", cd: 20, block: "Blockable", tag: "" },
+      { key: "R", name: "Lurking Shadows", dmg: "—", cd: 10, block: "—", tag: "No bar cost · move faster in shadow · can store a throwable" },
+    ],
+    awakening: "Insanity",
+    awakenedNote: "Heals 15 HP. Lurking Shadows behaves the same as base.",
+    awakened: [
+      { key: "1", name: "Max Elephant", dmg: "35", cd: 25, block: "Unblockable", tag: "" },
+      { key: "2", name: "Great Serpent", dmg: "11 + 2/s", cd: 25, block: "Unblockable", tag: "Grab then poison" },
+      { key: "3", name: "Shadow Swarm", dmg: "13 + 5", cd: 15, block: "Unblockable", tag: "Barrage then finisher" },
+      { key: "4", name: "Mahoraga", dmg: "—", cd: 120, block: "—", tag: "Drains 40% of the bar · full transformation" },
+      { key: "3", name: "Chimera Shadow Garden", dmg: "—", cd: 30, block: "—", tag: "Cast on a domain border to hole it · drains 4 HP/s from you" },
+    ],
+    superName: "Mahoraga",
+    superNote: "Adaptation Wheel (R) cycles Attack, Defense and Special mode. Each mode gives a different 4 and a different passive. Attack: longer M1 range, 14 dmg, hits through destructibles and domain borders. Defense: Parry counters for 15. Special: M1s 3 and 4 go through blocks, 14 dmg.",
+    superMoves: [
+      { key: "1", name: "Divine Pummel", dmg: "15", cd: 12, block: "Unblockable", tag: "" },
+      { key: "2", name: "Ground Pitch", dmg: "20", cd: 20, block: "Unblockable", tag: "25 up close" },
+      { key: "3", name: "Earthquake", dmg: "12.5", cd: 15, block: "Blockable", tag: "Hold 3 → 25" },
+      { key: "4", name: "Takedown", dmg: "12.5", cd: null, block: "—", tag: "Attack mode · 7s cooldown on hit, 15s on whiff" },
+      { key: "4", name: "Adaptation", dmg: "—", cd: null, block: "—", tag: "Defense mode · refills Ritual, heals, damage reduction" },
+      { key: "4", name: "World Slash", dmg: "40", cd: 40, block: "—", tag: "Special mode" },
+      { key: "R", name: "Adaptation Wheel", dmg: "—", cd: null, block: "—", tag: "G cycles mode, R enters it" },
+    ],
+  },
+  {
+    id: "perfection", name: "Perfection", alias: "Mahito", hp: 100, access: "Free",
+    role: "Stance / execute",
+    note: "Everything runs through Self Transfiguration. Blade is fast and blockable, Club is slow and unblockable, and the mode you're in changes which variants you get.",
+    passives: [
+      ["Blade Mode", "Faster M1s for less damage. Front dash becomes a 6.5 slice on an 8s cooldown. Blockable."],
+      ["Club Mode", "Slower M1s, much bigger damage. First two hits halved on block, last two go through it. Front dash becomes an 8.5 unblockable spin, 10s."],
+      ["Sinister Spurs (super)", "M1s deal 18 on a 1.7s cooldown."],
+      ["Distorted Push (super)", "Circular slices into a forward dash. 12 damage, 6s."],
+    ],
+    base: [
+      { key: "1", name: "Stockpile", dmg: "12.6 / swing", cd: 12, block: "Unblockable", tag: "Air variant 10" },
+      { key: "2", name: "Soul Fire", dmg: "12.4 / hit", cd: 12, block: "Blockable", tag: "Hold 2 for the variant" },
+      { key: "3", name: "Focus Strike", dmg: "10", cd: 15, block: "Blockable", tag: "Press 3 again → 15 · Blade → Chainwhip 3 · Club → Homerun 18" },
+      { key: "4", name: "Body Repel", dmg: "14", cd: 20, block: "Unblockable", tag: "" },
+    ],
+    awakening: "Essence of the Soul",
+    awakenedNote: "Heals 45 HP, lasts 60s. Anyone standing next to you as it triggers takes 15 unblockable.",
+    awakened: [
+      { key: "1", name: "Idle Transfiguration", dmg: "15 → 300", cd: 15, block: "Unblockable", tag: "Second hit is the 300 · no cooldown if it kills" },
+      { key: "2", name: "Body Disfigure: Drill Splitter", dmg: "10 + 25", cd: 15, block: "Unblockable", tag: "Blade → Heart Piercer 42.5 · Club → Force Grab 19" },
+      { key: "3", name: "Spike Wrath", dmg: "25", cd: 25, block: "Blockable", tag: "" },
+      { key: "4", name: "Embodiment of Self-Perfection", dmg: "insta-kill", cd: 120, block: "—", tag: "Domain · 14s" },
+      { key: "G", name: "Awakening Black Flash", dmg: "10", cd: 15, block: "Unblockable", tag: "G before Idle Transfiguration lands · shares its cooldown" },
+    ],
+    superName: "Instant Spirit Body of Distorted Killing",
+    superNote: "Heals 10 HP, lasts 50s.",
+    superMoves: [
+      { key: "1", name: "Widespread Strikes", dmg: "56.55", cd: 20, block: "Unblockable", tag: "" },
+      { key: "2", name: "Face Blitz", dmg: "27.5", cd: 10, block: "Unblockable", tag: "" },
+      { key: "3", name: "Crushing Rushdown", dmg: "16.65", cd: 15, block: "Blockable", tag: "" },
+      { key: "4", name: "Head Splitter", dmg: "100", cd: 40, block: "Counter", tag: "" },
+    ],
+  },
+  {
+    id: "blood-manipulator", name: "Blood Manipulator", alias: "Choso", hp: 100, access: "Free",
+    role: "Zoning",
+    note: "Convergence orbs are the whole character — most of your kit gets a better version while orbs are up. Plasma Wave at point blank is one of the biggest single hits in the free roster.",
+    passives: [],
+    base: [
+      { key: "1", name: "Piercing Blood", dmg: "12", cd: 15, block: "Blockable", tag: "Hold 1 → 20, unblockable" },
+      { key: "2", name: "Flowing Red Scale", dmg: "17.3", cd: 12, block: "Blockable", tag: "With an orb → Stack 25.3 · air 6.5" },
+      { key: "3", name: "Supernova", dmg: "14.7 / hit", cd: 15, block: "Counter", tag: "No cooldown if it lands · orb variant 8 on a 4s cooldown" },
+      { key: "4", name: "Blood Edge", dmg: "11", cd: 13, block: "Blockable", tag: "" },
+      { key: "R", name: "Convergence", dmg: "—", cd: 20, block: "—", tag: "Summons 4 blood orbs · 10% bar" },
+    ],
+    awakening: "Duty As A Brother",
+    awakenedNote: "Heals 20 HP, lasts 60s. Convergence works the same.",
+    awakened: [
+      { key: "1", name: "Slicing Exorcism", dmg: "3 / tick (max 39)", cd: null, block: "Unblockable", tag: "3.25s per orb · Convergence at the start → variant 17.5, 13s" },
+      { key: "2", name: "Wing King", dmg: "43.5", cd: 16, block: "Unblockable", tag: "+5 per remaining orb" },
+      { key: "3", name: "Blood Rain", dmg: "2 / tick", cd: 35, block: "Blockable", tag: "" },
+      { key: "4", name: "Plasma Wave", dmg: "116 min", cd: 45, block: "Unblockable", tag: "At minimum range" },
+    ],
+  },
+  {
+    id: "switcher", name: "Switcher", alias: "Todo", hp: 100, access: "Free",
+    role: "Swap / mixup",
+    note: "Boogie Woogie is the character. Perfect Swap and Fakeout cost almost nothing, so you can swap constantly once the timing is down.",
+    passives: [],
+    base: [
+      { key: "1", name: "Swift Kick", dmg: "17", cd: 17, block: "Unblockable", tag: "" },
+      { key: "2", name: "Brute Force", dmg: "23.5", cd: 20, block: "Unblockable", tag: "" },
+      { key: "3", name: "Pebble Throw", dmg: "4", cd: 15, block: "Blockable", tag: "Combo 11.25 · Brutal Impact V1 13.5 · V2 30.6" },
+      { key: "4", name: "Elbow Drop", dmg: "10", cd: 22, block: "Unblockable", tag: "" },
+      { key: "R", name: "Boogie Woogie", dmg: "—", cd: 6, block: "Unblockable", tag: "6% bar · Fakeout (M1 before clap) refunds it all · Perfect Swap (M1 on clap) no cooldown, refunds 3%" },
+    ],
+    awakening: "False Memories",
+    awakenedNote: "Heals 20 HP, lasts 60s. Boogie Woogie unchanged.",
+    awakened: [
+      { key: "1", name: "Idol's Debut", dmg: "30", cd: 17, block: "Unblockable", tag: "" },
+      { key: "2", name: "Climax Jumping", dmg: "42.4", cd: 22, block: "Unblockable", tag: "" },
+      { key: "3", name: "Dreams", dmg: "21", cd: 10, block: "Unblockable", tag: "" },
+      { key: "4", name: "Brothers", dmg: "80", cd: 45, block: "Counter", tag: "Fires anyway for 70 if it counters nothing" },
+    ],
+  },
+  {
+    id: "defense-attorney", name: "Defense Attorney", alias: "Higuruma", hp: 100, access: "Free",
+    role: "Execute / anti-domain",
+    note: "Biggest awakening heal in the free roster at 60 HP. Execution's third hit on the same target is 310 — that's the whole gameplan.",
+    passives: [
+      ["Gavel", "M1s summon a cursed gavel. 14 damage on a 1.7s cooldown."],
+      ["Executioner's Sword (awakened)", "Longer M1 range for less damage. Front dash knocks back and stuns."],
+    ],
+    base: [
+      { key: "1", name: "Extended Swings", dmg: "24", cd: 15, block: "Blockable", tag: "R before the last hit → 6" },
+      { key: "2", name: "Justice Served", dmg: "12", cd: 18, block: "Unblockable", tag: "9 if they block the slam" },
+      { key: "3", name: "Judgement's Reach", dmg: "12", cd: 21, block: "Blockable", tag: "6 on a blocked lunge · 8 grapple off a launch" },
+      { key: "4", name: "Twirling Strikes", dmg: "13", cd: 19, block: "Blockable", tag: "" },
+      { key: "R", name: "No Escape", dmg: "5", cd: 15, block: "Blockable", tag: "No bar cost · R again on a landed gavel, no cooldown" },
+    ],
+    awakening: "Death Penalty",
+    awakenedNote: "Heals 60 HP, lasts 60s.",
+    awakened: [
+      { key: "1", name: "Execution", dmg: "25 / 25 / 310", cd: 12, block: "Unblockable", tag: "Third hit on the SAME opponent is the 310" },
+      { key: "2", name: "Final Judgement", dmg: "10 → 300", cd: 25, block: "Unblockable", tag: "300 if you win the QTE, 35 if you fail" },
+      { key: "3", name: "Verdict", dmg: "10 → 300", cd: 10, block: "Unblockable", tag: "300 on kill · V3 55 · V1 free" },
+      { key: "4", name: "Triple Sentence", dmg: "5 / throw", cd: 12, block: "Unblockable", tag: "310 on the killing hit" },
+      { key: "R", name: "Domain Amplification", dmg: "—", cd: 8, block: "—", tag: "5% bar · negates damage, stun and domain sure-hit — pop it on a domain animation" },
+    ],
+  },
+  {
+    id: "cursed-partners", name: "Cursed Partners", alias: "Yuta & Rika", hp: null, access: "Free",
+    role: "Two-body control",
+    note: "The most mechanical character in the game — eight base moves across two bodies. Rika vanishes after one of her moves, so pick it carefully.",
+    passives: [],
+    base: [
+      { key: "1", name: "Severing Path", dmg: "9", cd: 15, block: "Blockable", tag: "Yuta · air 12.5 with Revolve, 10 without" },
+      { key: "2", name: "Resolute Slash", dmg: "10", cd: 16, block: "Blockable", tag: "Yuta" },
+      { key: "3", name: "Veilstep", dmg: "5", cd: 18, block: "Blockable", tag: "Yuta · variant 10, unblockable" },
+      { key: "4", name: "Revolve", dmg: "4", cd: 14, block: "Blockable", tag: "Yuta · air 6, unblockable" },
+      { key: "R 1", name: "Rika Downslam", dmg: "10", cd: 16, block: "Blockable", tag: "Rika" },
+      { key: "R 2", name: "Rika Launch", dmg: "—", cd: 8, block: "—", tag: "Rika · throws Yuta up, variant cancels any move" },
+      { key: "R 3", name: "Rika Throw", dmg: "8–18", cd: 20, block: "Unblockable", tag: "Rika" },
+      { key: "R 4", name: "Rika Haymaker", dmg: "12", cd: 16, block: "Unblockable", tag: "Rika" },
+    ],
+    awakening: "True Love",
+    awakenedNote:
+      "Heals 15 HP, lasts 60s. Rika keeps Downslam and Launch; Throw and Haymaker become Rika Slam (23, 13s) and Rika Grab (holds a ragdolled target 2s, 20s).",
+    awakened: [
+      { key: "1", name: "Elbow Rush", dmg: "33 / 20.5", cd: 15, block: "Unblockable", tag: "33 with Rika out, 20.5 without" },
+      { key: "2", name: "Copy: Cursed Speech", dmg: "—", cd: 15, block: "Blockable", tag: "Stuns inside 40 studs · variant copies an opponent's move into this slot" },
+      { key: "3", name: "True Love Beam", dmg: "117", cd: 40, block: "Unblockable", tag: "Repeat variant 22.5, 15s" },
+      { key: "4", name: "Authentic Mutual Love", dmg: "—", cd: 120, block: "—", tag: "Domain · 45s · katana swings 8 · Jacob Ladder 63, once per domain" },
+    ],
+    domainNote:
+      "Inside the domain you equip katanas to fire copied techniques — five exist but you only get four before it ends. Shrine 20 · Thin Ice Breaker 20 · Clairvoyance marks for 10s and deals 8 · Cursed Speech 23 · Shikigami 35.",
+  },
+  {
+    id: "puppet-master", name: "Puppet Master", alias: "Mechamaru", hp: 85, access: "Free",
+    role: "Transform / ranged",
+    note: "The only character whose HP goes UP on awakening — 85 to 117. Energy Output levels buff damage but cost more bar each time.",
+    passives: [
+      ["Energy Reserves", "A second awakening bar that fills 1.5× faster, so awakened form lasts longer."],
+    ],
+    base: [
+      { key: "1", name: "Ultra Spin", dmg: "14.5", cd: 15, block: "Blockable", tag: "8.5 with Offload active, no cooldown" },
+      { key: "2", name: "Boost On", dmg: "10", cd: 16, block: "Unblockable", tag: "" },
+      { key: "3", name: "Ultra Cannon", dmg: "10", cd: 17, block: "Unblockable", tag: "Hold 3 → 16.15, blockable" },
+      { key: "4", name: "Heat Emission", dmg: "13", cd: 16, block: "Unblockable", tag: "Re-press after the hop → 9" },
+      { key: "R", name: "Offload", dmg: "3", cd: 10, block: "Blockable", tag: "10% bar · Puppet Barrage variant 14" },
+    ],
+    awakening: "Absolute",
+    awakenedNote: "A giant mech replaces the puppet and HP becomes 117.",
+    awakened: [
+      { key: "1", name: "Miracle Cannon", dmg: "20", cd: 8, block: "Unblockable", tag: "5.5% bar · 35 at Energy Output 2+, 11% bar" },
+      { key: "2", name: "Pigeon Viola", dmg: "15", cd: 8, block: "Unblockable", tag: "17% bar · variant 5/bullet up to 35, REFILLS up to 39%" },
+      { key: "3", name: "Absolute Destruction", dmg: "37", cd: 7, block: "Unblockable", tag: "11% bar · V1 25 · air 20" },
+      { key: "4", name: "Technique Charge", dmg: "21", cd: 8, block: "Unblockable", tag: "5.5% bar · +1 per Energy level" },
+      { key: "R", name: "Energy Output", dmg: "—", cd: null, block: "—", tag: "5-segment bar · each level buffs damage and raises bar costs" },
+    ],
+  },
+  {
+    id: "head-of-the-hei", name: "Head of the Hei", alias: "Naobito", hp: 90, access: "Free",
+    role: "Freeze / high risk",
+    note: "You DIE when the awakening ends unless you use the domain. Read that twice before you press G.",
+    passives: [
+      ["Projectionism", "M1s deal 10 but swing faster, and the final one stuns, knocks back and bypasses ragdoll. No front dash — you get a second side dash instead, which goes on a 2s cooldown after two uses."],
+      ["Frame Freeze", "The Projection Meter drains 2%/s. Final M1 fills 40%, Projection Sorcery's variant 20%, Projection Breaker 80% from empty, Decisive Strike 30% if not empty. At 100% they freeze for 3s and take TRIPLE damage."],
+      ["Vengeful Cursed Spirit (awakened)", "Faster movement, M1s become normal attacks and fill the meter 10% each."],
+    ],
+    base: [
+      { key: "1", name: "Projection Breaker", dmg: "9", cd: 17, block: "Blockable", tag: "Fills the meter 80% from empty" },
+      { key: "2", name: "Bleedout", dmg: "5 + 3/stack", cd: 20, block: "Unblockable", tag: "" },
+      { key: "3", name: "Decisive Strike", dmg: "13", cd: 18, block: "Blockable", tag: "21 on a frozen target" },
+      { key: "4", name: "Cursory Impact", dmg: "12", cd: 16, block: "Unblockable", tag: "Variant 28" },
+      { key: "R", name: "Projection Sorcery", dmg: "—", cd: 18, block: "—", tag: "Teleport toward the cursor, usable twice · punch variant 9, 20s" },
+    ],
+    awakening: "Vengeance",
+    awakenedNote:
+      "Sets HP to 75 and lasts 60s. Triggers a Bleedout-like hit for 10. You die when it ends unless you use the domain.",
+    awakened: [
+      { key: "1", name: "Top Speed", dmg: "5 (max 15)", cd: 14, block: "Unblockable", tag: "+0.6 per frame through Flash Freezing" },
+      { key: "2", name: "Flash Freezing", dmg: "7 / frame", cd: 18, block: "Unblockable", tag: "" },
+      { key: "3", name: "Tendril Grab", dmg: "—", cd: 10, block: "Unblockable", tag: "Immobilises for 2s" },
+      { key: "4", name: "Time Cell Moon Parade", dmg: "scales w/ speed", cd: 60, block: "Blockable", tag: "Domain · 25s · this is what stops you dying" },
+      { key: "R", name: "Acceleration", dmg: "7.1 / spin", cd: 9, block: "Blockable", tag: "" },
+    ],
+  },
+  {
+    id: "salaryman", name: "Salaryman", alias: "Nanami", hp: 100, access: "Free",
+    role: "Mark and punish",
+    note: "Mark with R, then everything hits harder. Straightforward move logic — the other good beginner pick next to Honored One.",
+    passives: [
+      ["Ratio Black Flash", "The final M1 or an uppercut triggers Black Flash for 8 damage and knockback."],
+      ["Overtime (awakened)", "Buffs M1 attacks."],
+    ],
+    base: [
+      { key: "1", name: "Cleaving Whirlwind", dmg: "14", cd: 16, block: "Blockable", tag: "18 on the marked spot or their block, unblockable" },
+      { key: "2", name: "Severance Attack", dmg: "12", cd: 14, block: "Blockable", tag: "15 with a throwable · Severance Cut on a standing target 21" },
+      { key: "3", name: "Blunt Cut", dmg: "9 (14 held)", cd: 16, block: "Blockable", tag: "On the mark → 15, or 20 held · air variants +6 on marked" },
+      { key: "4", name: "Stabilize", dmg: "8", cd: 12, block: "Blockable", tag: "12 if it interrupts them, unblockable" },
+      { key: "R", name: "Ratio Point", dmg: "—", cd: 5, block: "Unblockable", tag: "Marks the opponent — the whole kit keys off this" },
+    ],
+    awakening: "Overtime",
+    awakenedNote: "Heals 25 HP, lasts 60s. Ratio Point unchanged.",
+    awakened: [
+      { key: "1", name: "Ratio Breaker", dmg: "15", cd: 22, block: "Unblockable", tag: "Double on marked, and NO cooldown on marked · V2 Black Flash 35, tripled on marked" },
+      { key: "2", name: "Sharpen", dmg: "15", cd: 18, block: "Unblockable", tag: "23 on marked" },
+      { key: "3", name: "Interrogate", dmg: "14", cd: 15, block: "Unblockable", tag: "Variant 20" },
+      { key: "4", name: "Collapse", dmg: "12", cd: 22, block: "Unblockable", tag: "15 on marked · re-press → 40" },
+    ],
+  },
+  {
+    id: "locust-guy", name: "Locust Guy", alias: "Jogo", hp: 90, access: "Free",
+    role: "AoE / attrition",
+    note: "No awakened form — G is a single 10-second poison that can't be blocked or interrupted and heals you 25 if it connects. Heavy moves that hurt when they land but are slow enough to read.",
+    passives: [],
+    base: [
+      { key: "1", name: "Clever", dmg: "14.2", cd: 15, block: "Blockable", tag: "" },
+      { key: "2", name: "Black Mucus", dmg: "8", cd: 17, block: "Unblockable", tag: "" },
+      { key: "3", name: "Crushing Jaws", dmg: "16", cd: 17, block: "Unblockable", tag: "" },
+      { key: "4", name: "Wing Throw", dmg: "8", cd: 15, block: "Blockable", tag: "" },
+      { key: "R", name: "Fluttering Pounce", dmg: "—", cd: 16, block: "—", tag: "Airborne-target variant costs 5% bar" },
+    ],
+    awakening: "Directed Poison (G move only)",
+    awakenedNote: "No awakened form. G gives 9 damage per second for 10 seconds — unblockable, uninterruptible — and heals 25 HP if it hits.",
+    awakened: [],
+  },
+  {
+    id: "star-rage", name: "Star Rage", alias: "Yuki", hp: 100, access: "Free",
+    role: "Mass buildup",
+    note: "Mass Bar via R unlocks the stronger Garuda variants. The G move deals 500 per second and never expires — it ends when you die.",
+    passives: [],
+    base: [
+      { key: "1", name: "Garuda Rebound", dmg: "5", cd: 14, block: "Blockable", tag: "V1 7 (12.5 to you) · V2 at full Mass 24, unblockable, 20s" },
+      { key: "2", name: "Rising Rage", dmg: "14", cd: 15, block: "Blockable", tag: "R before hit 2 → 16 · R before hit 3 → 23 unblockable" },
+      { key: "3", name: "Mass Breaker", dmg: "15", cd: 15, block: "Unblockable", tag: "Variant 12, bypasses ragdoll" },
+      { key: "4", name: "Garuda Stab", dmg: "14.7", cd: 16, block: "Unblockable", tag: "R at 50% Mass → 21, 20s" },
+      { key: "R", name: "Mass Buildup", dmg: "—", cd: 16, block: "—", tag: "Up to 21% bar · generates the Mass Bar" },
+    ],
+    awakening: "Unrestricted Density (G move only)",
+    awakenedNote: "No awakened form. 500 damage per second, unblockable, no duration limit — it ends when you die.",
+    awakened: [],
+  },
+  {
+    id: "aspiring-mangaka", name: "Aspiring Mangaka", alias: "Charles Bernard", hp: 85, access: "Free",
+    role: "Block-punish",
+    note: "Base-only character. Perfect block isn't just a 360° block — it beats chip damage on block, like Reversal Red. The only character with three counters in one moveset.",
+    passives: [
+      ["Oracle", "Blocking just before impact grants 5% awakening bar."],
+      ["Perfect block", "The window gets wider when you've marked the enemy and as the awakening meter fills."],
+    ],
+    base: [
+      { key: "R", name: "Clairvoyance", dmg: "—", cd: null, block: "—", tag: "Marks an opponent for 25s · the variant forces marked enemies to side dash" },
+    ],
+    awakening: "—",
+    awakenedNote: "No awakened form in the build these numbers come from. Full move table isn't documented anywhere I could verify — you'll know these better than the guides do.",
+    awakened: [],
+  },
+  {
+    id: "lucky-coward", name: "Lucky Coward", alias: "Haruta Shigemo", hp: 70, access: "Free",
+    role: "Glass cannon",
+    note: "Lowest HP in the game at 70, highest combo damage. Every time you get priority you should be taking half their bar. High Time is the combo starter to learn first.",
+    passives: [
+      ["Hand Sword", "The 4th M1 stabs the torso. M1s deal 14. Front dash deals 4 and bypasses ragdoll, 6s cooldown."],
+      ["Miraculous", "Start with 3 Miracles — they stop lethal hits and restore some HP. Gain them by dodging unarmed, landing a full taunt on a standing opponent, interrupting an attack, or hitting a dazed opponent."],
+      ["Miracle Dodge", "1.7s cooldown. Dodges melee and bullets. While the special is active, M1 becomes a dodge."],
+    ],
+    base: [
+      { key: "R", name: "Helping Hand", dmg: "—", cd: null, block: "—", tag: "Unarmed state — the blade attacks on its own and M1 becomes a dodge" },
+      { key: "R 1", name: "Ankle Cutter", dmg: "—", cd: null, block: "Blockable", tag: "Slices from behind, ragdolls" },
+      { key: "R 2", name: "High Time", dmg: "—", cd: null, block: "—", tag: "Launcher — your main combo starter · bypasses ragdoll" },
+      { key: "R 3", name: "Dirty Play", dmg: "—", cd: null, block: "—", tag: "Recalls the weapon, hitting anything in its path" },
+    ],
+    awakening: "Jawbreaker (G move only)",
+    awakenedNote: "No awakened form. Jawbreaker deals 25 — and heals you 25 if it MISSES. Landing it opens roughly 8 seconds of free damage on that target.",
+    awakened: [],
+  },
+  {
+    id: "strongest-of-history", name: "Strongest of History", alias: "Heian-era Sukuna", hp: 100, access: "Private servers · Roulette",
+    role: "Escalating incantation",
+    note: "Each R upgrades Strong Dismantle another tier. The payoff at the top is a pair of 150-damage moves.",
+    passives: [],
+    base: [
+      { key: "R", name: "Incantation", dmg: "—", cd: null, block: "—", tag: "Each use upgrades Strong Dismantle one tier" },
+      { key: "—", name: "Strong Dismantle", dmg: "20", cd: 4, block: "—", tag: "Tier 1" },
+      { key: "—", name: "Dismantle Barrage", dmg: "30", cd: null, block: "—", tag: "Tier 2" },
+      { key: "—", name: "Disgraced Sovereign", dmg: "19", cd: null, block: "—", tag: "Tier 3" },
+      { key: "—", name: "World Cutting Slash", dmg: "150", cd: null, block: "—", tag: "Top tier" },
+      { key: "—", name: "Dismantle Net", dmg: "150", cd: null, block: "—", tag: "Top tier" },
+      { key: "—", name: "Open FURNACE", dmg: "70", cd: 12, block: "—", tag: "" },
+      { key: "—", name: "Cleave Rush", dmg: "150", cd: null, block: "—", tag: "Base damage" },
+    ],
+    awakening: "Incomplete Shrine",
+    awakenedNote: "Awakened move rather than a form. Domain, 20s duration, 3 per slash and 0.5 if blocked.",
+    awakened: [],
+  },
+  {
+    id: "monkey-kid", name: "Monkey Kid", alias: "—", hp: 100, access: "Private servers only",
+    role: "Overpowered novelty",
+    note: "Described as overpowered in the source data — that's why it's private-server only.",
+    passives: [
+      ["Child of the Clouds", "Summons a Flying Nimbus. Front dash deals 4."],
+      ["Monkey (awakened)", "M1s become unblockable at 10 each and the front dash turns into a long hop for 20 unblockable. Trade-off: no throwables, no parkour, no wall bounce."],
+    ],
+    base: [
+      { key: "—", name: "Ki Spam", dmg: "49", cd: 12, block: "—", tag: "" },
+    ],
+    awakening: "Monkey",
+    awakenedNote: "Heals 15 HP, lasts 60s.",
+    awakened: [],
+  },
+  {
+    id: "cursed-child", name: "Cursed Child", alias: "—", hp: 100, access: "JSD × JJS · Private servers",
+    role: "Limited crossover",
+    note: "Unlocked by beating Jump Showdown's Strongest of History. The boss version has 250 HP instead of 100.",
+    passives: [],
+    base: [
+      { key: "R", name: "Check", dmg: "—", cd: null, block: "—", tag: "Defense-down debuff — they take 1.3× damage for 15s" },
+    ],
+    awakening: "Since When Were You The One In Control?",
+    awakenedNote: "Heals about 35 HP, lasts 60s.",
+    awakened: [
+      { key: "—", name: "Atonement", dmg: "100", cd: null, block: "—", tag: "" },
+      { key: "—", name: "Reset", dmg: "50–70", cd: null, block: "—", tag: "Deals 20 back to you" },
+    ],
+  },
+];
+
+const UNDOCUMENTED = ["Crow Charmer", "Mokou", "Disaster Plants", "Black Death", "Commander"];
+
+const UNIVERSAL = [
+  ["M1 basics", "Four-punch combo — first two hits deal 3, last two deal 2. Jump right before the fourth for a groundslam, or hold jump through the combo for an uppercut."],
+  ["Q dash cancels", "Q cancels most moves mid-animation. Cancel a slow move so a whiff isn't punishable, dash after a hit to keep pressure, or cancel out of a combo to reset your angle."],
+  ["Hold one move back", "Dumping the whole kit leaves you with nothing. Keeping one move in reserve while they burn theirs decides most close fights."],
+  ["Domains cost 120s", "Most domains sit on a 120 second cooldown — roughly one per fight. Spend it on a confirmed opening, not in neutral. Head of the Hei is the exception at 60s."],
+  ["Free specials", "Some specials cost zero awakening bar in awakened form (Honored One's Limitless, Restless Gambler's Rhythm, Ten Shadows' Lurking Shadows). Check before you hoard bar for them."],
+];
+
+</script>
+
+<script type="text/babel">
+const { useState, useMemo } = React;
+
+const C = {
+  ink: "#0B0912", surface: "#161221", raised: "#1E1830", line: "#2E2542",
+  bone: "#EAE3D5", muted: "#8A7FA3", cursed: "#7B5CFF", blood: "#D2453C", calm: "#4FC3D9",
+};
+
+function KeyCap({ label }) {
+  const wide = label.length > 2;
+  const empty = label === "—";
+  return (
+    <span style={{
+      display: "inline-flex", alignItems: "center", justifyContent: "center",
+      minWidth: wide ? "auto" : 30, height: 30, padding: wide ? "0 9px" : 0,
+      borderRadius: 7, background: empty ? "transparent" : C.raised,
+      border: `1px solid ${empty ? "transparent" : C.line}`,
+      borderBottomWidth: empty ? 1 : 3, color: empty ? C.muted : C.bone,
+      fontFamily: "'IBM Plex Mono', monospace", fontSize: wide ? 11 : 14,
+      fontWeight: 600, flexShrink: 0, whiteSpace: "nowrap",
+    }}>{label}</span>
+  );
+}
+
+function CooldownMeter({ seconds }) {
+  if (seconds == null) return <span style={{ color: C.muted, fontFamily: "'IBM Plex Mono', monospace", fontSize: 12 }}>—</span>;
+  const pct = Math.min(100, (seconds / MAX_CD) * 100);
+  const long = seconds >= 40;
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 90 }}>
+      <div style={{ flex: 1, height: 4, background: C.line, borderRadius: 2, overflow: "hidden" }}>
+        <div style={{ width: `${pct}%`, height: "100%", background: long ? C.blood : C.cursed, borderRadius: 2 }} />
+      </div>
+      <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12, color: long ? C.blood : C.bone, width: 30, textAlign: "right" }}>{seconds}s</span>
+    </div>
+  );
+}
+
+function MoveRow({ move }) {
+  const bc = move.block === "Unblockable" ? C.blood
+    : move.block === "Blockable" ? C.calm
+    : move.block === "Counter" ? "#E0A33E" : C.muted;
+  return (
+    <div style={{
+      display: "grid", gridTemplateColumns: "56px minmax(0,1.7fr) 92px 108px 92px",
+      gap: 12, alignItems: "center", padding: "11px 14px", borderBottom: `1px solid ${C.line}`,
+    }}>
+      <KeyCap label={move.key} />
+      <div style={{ minWidth: 0 }}>
+        <div style={{ color: C.bone, fontSize: 14, fontWeight: 600, letterSpacing: -0.1 }}>{move.name}</div>
+        {move.tag && <div style={{ color: C.muted, fontSize: 11.5, marginTop: 2, lineHeight: 1.45 }}>{move.tag}</div>}
+      </div>
+      <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12.5, color: move.dmg && move.dmg !== "—" ? C.bone : C.muted, textAlign: "right", lineHeight: 1.3 }}>{move.dmg || "—"}</div>
+      <CooldownMeter seconds={move.cd} />
+      <div style={{ fontSize: 10, color: bc, textTransform: "uppercase", letterSpacing: 0.6, fontWeight: 700, textAlign: "right" }}>{move.block}</div>
+    </div>
+  );
+}
+
+function SectionHead({ children }) {
+  return (
+    <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBottom: 10 }}>
+      <h3 style={{ margin: 0, fontFamily: "'Oswald', sans-serif", fontSize: 15, letterSpacing: 1.6, textTransform: "uppercase", color: C.bone, fontWeight: 500 }}>{children}</h3>
+      <div style={{ flex: 1, height: 1, background: C.line }} />
+    </div>
+  );
+}
+
+function MoveTable({ title, moves, note }) {
+  return (
+    <section style={{ marginBottom: 26 }}>
+      <SectionHead>{title}</SectionHead>
+      {note && <p style={{ color: "#A79CBB", fontSize: 13, lineHeight: 1.65, margin: "0 0 12px", maxWidth: 640 }}>{note}</p>}
+      {moves && moves.length > 0 ? (
+        <div style={{ background: C.surface, border: `1px solid ${C.line}`, borderRadius: 10, overflow: "hidden" }}>
+          <div style={{
+            display: "grid", gridTemplateColumns: "56px minmax(0,1.7fr) 92px 108px 92px", gap: 12,
+            padding: "8px 14px", borderBottom: `1px solid ${C.line}`, fontSize: 10,
+            letterSpacing: 1, textTransform: "uppercase", color: C.muted, fontWeight: 700,
+          }}>
+            <span>Key</span><span>Move</span><span style={{ textAlign: "right" }}>Dmg</span><span>Cooldown</span><span style={{ textAlign: "right" }}>Block</span>
+          </div>
+          {moves.map((m, i) => <MoveRow key={i} move={m} />)}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function JJSCodex() {
+  const [activeId, setActiveId] = useState(ROSTER[0].id);
+  const [query, setQuery] = useState("");
+  const active = ROSTER.find(c => c.id === activeId) || ROSTER[0];
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return ROSTER;
+    return ROSTER.filter(c =>
+      c.name.toLowerCase().includes(q) ||
+      (c.alias || "").toLowerCase().includes(q) ||
+      c.role.toLowerCase().includes(q) ||
+      [...(c.base||[]), ...(c.awakened||[]), ...(c.superMoves||[])].some(m => m.name.toLowerCase().includes(q))
+    );
+  }, [query]);
+
+  return (
+    <div style={{ minHeight: "100vh", background: C.ink, color: C.bone, fontFamily: "'IBM Plex Sans', system-ui, sans-serif" }}>
+      <style>{`
+        *{box-sizing:border-box}
+        ::-webkit-scrollbar{width:8px;height:8px}
+        ::-webkit-scrollbar-track{background:${C.ink}}
+        ::-webkit-scrollbar-thumb{background:${C.line};border-radius:4px}
+        .rb:hover{border-color:${C.cursed} !important}
+        input:focus{outline:none;border-color:${C.cursed} !important}
+      `}</style>
+
+      <header style={{
+        borderBottom: `1px solid ${C.line}`, padding: "16px 22px", display: "flex",
+        alignItems: "center", gap: 16, flexWrap: "wrap", background: C.ink, position: "sticky", top: 0, zIndex: 10,
+      }}>
+        <div>
+          <h1 style={{ margin: 0, fontFamily: "'Oswald', sans-serif", fontSize: 26, letterSpacing: 3, textTransform: "uppercase", fontWeight: 600, lineHeight: 1 }}>
+            Cursed<span style={{ color: C.cursed }}>Codex</span>
+          </h1>
+          <p style={{ margin: "5px 0 0", color: C.muted, fontSize: 12.5 }}>
+            Jujutsu Shenanigans · {ROSTER.length} characters, every documented move
+          </p>
+        </div>
+        <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search a character or a move…"
+          style={{ marginLeft: "auto", background: C.surface, border: `1px solid ${C.line}`, borderRadius: 8, color: C.bone, fontSize: 13, padding: "9px 13px", width: 250, fontFamily: "inherit" }} />
+      </header>
+
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start" }}>
+        <nav style={{ width: 240, flexShrink: 0, borderRight: `1px solid ${C.line}`, padding: "16px 12px", minHeight: "calc(100vh - 80px)" }}>
+          <div style={{ fontSize: 10, letterSpacing: 1.2, textTransform: "uppercase", color: C.muted, fontWeight: 700, padding: "0 6px 9px" }}>
+            Roster · {filtered.length}
+          </div>
+          {filtered.map(c => {
+            const on = c.id === activeId;
+            return (
+              <button key={c.id} className="rb" onClick={() => setActiveId(c.id)} style={{
+                display: "block", width: "100%", textAlign: "left",
+                background: on ? C.raised : "transparent",
+                border: `1px solid ${on ? C.cursed : "transparent"}`,
+                borderRadius: 8, padding: "9px 11px", marginBottom: 3, cursor: "pointer",
+                color: "inherit", fontFamily: "inherit", transition: "border-color .15s",
+              }}>
+                <div style={{ fontSize: 13.5, fontWeight: 600, color: on ? C.bone : "#C9C1B4" }}>{c.name}</div>
+                <div style={{ fontSize: 11, color: C.muted, marginTop: 1 }}>
+                  {c.alias && c.alias !== "—" ? `${c.alias} · ` : ""}{c.hp ? `${c.hp} HP` : "HP —"}
+                </div>
+              </button>
+            );
+          })}
+          {filtered.length === 0 && (
+            <p style={{ color: C.muted, fontSize: 12.5, padding: "8px 6px", lineHeight: 1.6 }}>
+              Nothing matches. Try a name like Hakari, or a move like Fever Breaker.
+            </p>
+          )}
+
+          <div style={{ marginTop: 18, paddingTop: 14, borderTop: `1px solid ${C.line}` }}>
+            <div style={{ fontSize: 10, letterSpacing: 1.2, textTransform: "uppercase", color: C.muted, fontWeight: 700, padding: "0 6px 8px" }}>Not covered</div>
+            {UNDOCUMENTED.map(n => (
+              <div key={n} style={{ fontSize: 12, color: "#5F5878", padding: "3px 7px" }}>{n}</div>
+            ))}
+            <p style={{ fontSize: 10.5, color: "#4E4763", padding: "6px 7px 0", lineHeight: 1.55 }}>
+              Newer or early-access. No reliable numbers published yet.
+            </p>
+          </div>
+        </nav>
+
+        <main style={{ flex: 1, minWidth: 340, padding: "22px 24px 60px", maxWidth: 940 }}>
+          <div style={{ marginBottom: 20 }}>
+            <div style={{ display: "flex", alignItems: "flex-end", gap: 14, flexWrap: "wrap" }}>
+              <h2 style={{ margin: 0, fontFamily: "'Oswald', sans-serif", fontSize: 38, letterSpacing: 1, textTransform: "uppercase", fontWeight: 600, lineHeight: 0.95 }}>{active.name}</h2>
+              <div style={{ display: "flex", gap: 8, paddingBottom: 4, flexWrap: "wrap" }}>
+                <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12, color: C.cursed, border: `1px solid ${C.line}`, borderRadius: 6, padding: "3px 9px" }}>
+                  {active.hp ? `${active.hp} HP` : "HP —"}
+                </span>
+                <span style={{ fontSize: 12, color: C.muted, border: `1px solid ${C.line}`, borderRadius: 6, padding: "3px 9px" }}>{active.role}</span>
+                <span style={{ fontSize: 12, color: active.access === "Free" ? "#6FBF73" : "#E0A33E", border: `1px solid ${C.line}`, borderRadius: 6, padding: "3px 9px" }}>{active.access}</span>
+              </div>
+            </div>
+            <p style={{ color: "#B3A9C4", fontSize: 14, lineHeight: 1.65, margin: "12px 0 0", maxWidth: 640 }}>{active.note}</p>
+          </div>
+
+          {active.passives && active.passives.length > 0 && (
+            <section style={{ marginBottom: 26 }}>
+              <SectionHead>Passives</SectionHead>
+              {active.passives.map(([n, d], i) => (
+                <div key={i} style={{ background: C.surface, border: `1px solid ${C.line}`, borderLeft: `3px solid ${C.cursed}`, borderRadius: 8, padding: "11px 14px", marginBottom: 7 }}>
+                  <div style={{ fontSize: 13.5, fontWeight: 600, marginBottom: 3 }}>{n}</div>
+                  <div style={{ fontSize: 13, color: "#A79CBB", lineHeight: 1.6 }}>{d}</div>
+                </div>
+              ))}
+            </section>
+          )}
+
+          <MoveTable title="Base kit" moves={active.base} />
+          <MoveTable
+            title={active.awakening && active.awakening !== "—" ? `Awakening · ${active.awakening}` : "Awakening"}
+            moves={active.awakened}
+            note={active.awakenedNote}
+          />
+          {active.domainNote && (
+            <div style={{ background: C.surface, border: `1px solid ${C.line}`, borderLeft: `3px solid ${C.calm}`, borderRadius: 8, padding: "12px 14px", marginBottom: 26, fontSize: 13, color: "#A79CBB", lineHeight: 1.65 }}>
+              {active.domainNote}
+            </div>
+          )}
+          {active.superMoves && (
+            <MoveTable title={`Super awakening · ${active.superName}`} moves={active.superMoves} note={active.superNote} />
+          )}
+
+          <section style={{ marginTop: 34, paddingTop: 22, borderTop: `1px solid ${C.line}` }}>
+            <h3 style={{ margin: "0 0 12px", fontFamily: "'Oswald', sans-serif", fontSize: 15, letterSpacing: 1.6, textTransform: "uppercase", fontWeight: 500, color: C.muted }}>Applies to everyone</h3>
+            <div style={{ display: "grid", gap: 9 }}>
+              {UNIVERSAL.map(([n, d], i) => (
+                <div key={i} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+                  <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, color: C.cursed, paddingTop: 2, flexShrink: 0, width: 12 }}>›</span>
+                  <div>
+                    <span style={{ fontSize: 13.5, fontWeight: 600 }}>{n}. </span>
+                    <span style={{ fontSize: 13.5, color: "#A79CBB", lineHeight: 1.65 }}>{d}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <p style={{ marginTop: 30, fontSize: 11.5, color: C.muted, lineHeight: 1.7, borderTop: `1px solid ${C.line}`, paddingTop: 14 }}>
+            Numbers compiled from community guides and the JJS wiki, current to roughly spring 2026. JJS rebalances constantly, so treat these as a strong starting point rather than gospel — a dash means nobody's published a reliable figure. Everything lives in the <code style={{ fontFamily: "'IBM Plex Mono', monospace", color: C.bone }}>ROSTER</code> list near the top of this file if you want to correct something.
+          </p>
+        </main>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<JJSCodex />);
+</script>
+</body>
+</html>
